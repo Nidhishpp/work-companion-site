@@ -1,9 +1,10 @@
 // Points the download page at the latest release of the app.
 //   node tools/update-downloads.mjs [--check]
-// Reads the latest GitHub release of APP_REPO (default Nidhishpp/work-companion),
+// Reads the latest GitHub release of APP_REPO (default Nidhishpp/work-companion-releases,
+// the public repo that the private app repo's releases are copied to),
 // picks each platform's file, and rewrites the generated blocks in the pages:
 //   <!-- dl:<platform> --> ... <!-- /dl:<platform> -->   download buttons
-//   <!-- release --> ... <!-- /release -->              version, date, notes link
+//   <!-- release --> ... <!-- /release -->              version notes link
 //   <span data-version>X.Y.Z</span>                      version number anywhere
 // A file is only linked if an anonymous visitor can download it (checked with
 // an unauthenticated request), so a private repo never produces dead links;
@@ -16,7 +17,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const site = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const REPO = process.env.APP_REPO || 'Nidhishpp/work-companion';
+const REPO = process.env.APP_REPO || 'Nidhishpp/work-companion-releases';
 const EARLY = 'mailto:support@chaistack.in?subject=Work%20Companion%20early%20access';
 const check = process.argv.includes('--check');
 
@@ -63,7 +64,8 @@ function block(p, assets) {
 
 function releaseBlock(rel) {
   if (!rel) return `<p class="muted">Public downloads open soon. For early access, email <a href="${EARLY}">support@chaistack.in</a>.</p>`;
-  return `<p class="muted">Released ${date(rel.published_at)}. <a href="${esc(rel.html_url)}">What’s new in ${esc(rel.version)}</a></p>`;
+  // No date: the mirror publishes a copy, so its date is when it was copied.
+  return `<p class="muted"><a href="${esc(rel.html_url)}">What’s new in ${esc(rel.version)}</a></p>`;
 }
 
 function replaceBlock(s, name, html) {

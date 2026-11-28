@@ -1,11 +1,12 @@
 # Keeps the download page pointing at the latest app release.
-# tools/update-downloads.mjs reads the latest release of Nidhishpp/work-companion
+# tools/update-downloads.mjs reads the latest release of Nidhishpp/work-companion-releases
+# (public; its mirror workflow copies each release of the private app repo there)
 # and rewrites the download buttons, sizes and version; this commits any change
 # to main, which publishes the site. Runs hourly, so files uploaded to a release
 # after it was created (the Windows installers) are picked up too, and on demand:
 #   gh workflow run downloads.yml -R Nidhishpp/work-companion-site
-# The app repo can also trigger it straight after a release with a
-# repository_dispatch event of type "app-release".
+# Another repo can also trigger it with a repository_dispatch event of type
+# "app-release".
 name: Downloads
 
 on:
@@ -18,6 +19,7 @@ on:
 permissions:
   contents: write
   pages: write
+  actions: write
 
 concurrency:
   group: downloads
@@ -48,3 +50,10 @@ jobs:
           git push
           # Pushes made with GITHUB_TOKEN may not start a Pages build on their own.
           gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" >/dev/null || echo "::warning::Could not request a Pages build"
+      # Scheduled workflows pause after 60 days without commits; re-enabling
+      # on every run keeps the hourly check alive between releases.
+      - name: Keep the schedule alive
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/downloads.yml/enable" || true
